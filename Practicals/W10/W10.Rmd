@@ -1,0 +1,298 @@
+---
+title: "W10"
+author: "Pranav Praveen Kumar"
+date: "2026-11-03"
+output: github_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Toad Handedness
+
+## Question 1: Determining handedness for each toad
+
+**H0:** Each toad is equally likely to use its right or left hand.
+
+**Ha:** Each toad is not equally likely to use its right or left hand.
+
+I used 100,000 simulations for each toad to test for a significant hand preference.
+
+```{r}
+# Open the toad handedness data
+toads <- read.delim("Toad_Handedness.tsv")
+
+# Checking the data
+head(toads)
+
+# Checking the # of toads
+nrow(toads)
+
+# Define empty vector to save results
+p_values <- c()
+
+# Define number of experiments
+nExp <- 100000
+
+# Simulation for each toad
+for(j in 1:nrow(toads)){
+  right_ct <- c()
+
+  for(i in 1:nExp){
+    # Sample "right" or "left"
+    experiment <- sample(c("R", "L"), size=toads$N_trials[j], prob=c(0.5, 0.5), replace=T)
+
+    # Count the # of "R"
+    right <- sum(experiment == "R")
+
+    # Save results
+    right_ct[i] <- right
+  }
+
+  # Calculating the p-value
+  p_values[j] <- sum(abs(right_ct - toads$N_trials[j]/2) >= abs(toads$N_rights[j] - toads$N_trials[j]/2))/nExp
+}
+
+# Toad data with the p-values
+toads$p_values <- p_values
+
+# Save handedness results
+handedness <- c()
+
+# Classify each toad
+for(i in 1:nrow(toads)){
+  if(toads$p_values[i] < 0.05){
+    if(toads$N_rights[i] > toads$N_trials[i]/2){
+      handedness[i] <- "Right"
+    } else {
+      handedness[i] <- "Left"
+    }
+  } else {
+    handedness[i] <- "None"
+  }
+}
+
+# Adding results to the data
+toads$handedness <- handedness
+
+# Results
+toads
+```
+
+**Conclusion:**
+
+With a significance level of 0.05, 11 toads were classified as right-handed, 3 as left-handed, and 4 showed no significant hand preference.
+
+
+
+## Question 2: Are most toads right-handed?
+
+**H0:** Toads with a handedness preference are equally likely to be right-handed or left-handed.
+
+**Ha:** Toads with a handedness preference are not equally likely to be right-handed or left-handed.
+
+```{r}
+# Count right and left handed toads
+nRight <- sum(toads$handedness == "Right")
+nLeft <- sum(toads$handedness == "Left")
+
+# Total number of toads with a its own handedness
+nToads <- nRight + nLeft
+
+nRight
+nLeft
+nToads
+
+# Define vector to save results
+right_ct <- c()
+
+# Number of experiments
+nExp <- 100000
+
+# Simulate
+for(i in 1:nExp){
+  # Sample "right" or "left" 14 times
+  experiment <- sample(c("R", "L"), size=nToads, prob=c(0.5, 0.5), replace=T)
+
+  # Count the number of "R"
+  right <- sum(experiment == "R")
+
+  # Results
+  right_ct[i] <- right
+}
+
+# Calculating probabilities
+probs <- table(right_ct)/nExp
+probs
+
+# Calculate the p-value
+sum(c(probs[1:4], probs[12:15]))
+```
+
+**Conclusion:**
+
+From the 14 toads with a hand preference, 11 were right-handed and 3 were left-handed. The p-value I got was 0.058, which is greater than 0.05. Therefore, we fail to reject H0. There is no statistically significant evidence of a difference between right-handed and left-handed preferences.
+
+
+## Question 3: Are male and female toads equally likely to be right-handed?
+
+**H0:** Male and female toads are equally likely to be right-handed.
+
+**Ha:** Male and female toads are not equally likely to be right-handed.
+
+```{r}
+# The number of males and females
+nMale <- sum(toads$Sex == "M")
+nFemale <- sum(toads$Sex == "F")
+
+# Count right handed males and females
+rightMale <- sum(toads$Sex == "M" & toads$handedness == "Right")
+rightFemale <- sum(toads$Sex == "F" & toads$handedness == "Right")
+
+# The ratio of right handed toads
+propMale <- rightMale/nMale
+propFemale <- rightFemale/nFemale
+
+# Difference in ratios
+diff_obs <- propMale - propFemale
+
+nMale
+nFemale
+rightMale
+rightFemale
+diff_obs
+
+# Empty vector to save results
+diff_random <- c()
+
+# Number of randomizations
+nPer <- 10000
+
+# Randomize the gender labels
+for(i in 1:nPer){
+  sex_shuf <- sample(toads$Sex, size=length(toads$Sex), replace=F)
+
+  # Counting right handed males and females
+  rightMale <- sum(sex_shuf == "M" & toads$handedness == "Right")
+  rightFemale <- sum(sex_shuf == "F" & toads$handedness == "Right")
+
+  # The difference in proportions
+  diff_random[i] <- rightMale/nMale - rightFemale/nFemale
+}
+
+# The p-value
+sum(abs(diff_random) >= abs(diff_obs))/nPer
+```
+
+**Conclusion:**
+
+The proportion of right-handed males was 0.667 and 0.556 for females. The randomization test gave a p-value of 1, which is greater than 0.05. Therefore, we fail to reject H0. There is no statistically significant evidence of a difference in right-handedness between male and female toads.
+
+
+# Assortative Mating in Animals
+
+## Question 1: Calculate the mean r for a taxon
+
+```{r}
+# Load the mating data
+jiang <- read.delim("Jiang2013_data.csv")
+
+# Check the data
+head(jiang)
+
+# Calculate mean r for a taxon
+mean_r <- function(taxon){
+  values <- jiang$r[jiang$Taxon == taxon]
+  return(mean(values))
+}
+
+# Test
+mean_r("Fish")
+```
+
+**Result:**
+
+The function calculates the mean assortative mating correlation (r) for a chosen taxon. When tested, the mean r was 0.3972.
+
+
+## Question 2: Is the mean r for Fish high?
+
+**H0:** The mean r for Fish is not unusually high compared to random samples from the entire dataset.
+
+**Ha:** The mean r for Fish is unusually high compared to random samples from the entire dataset.
+
+```{r}
+# Mean r for Fish
+fish_mean <- mean_r("Fish")
+
+# Define vector to save results
+random_means <- c()
+
+# Define number of randomizations
+nPer <- 50000
+
+# Randomly sample 37 values
+for(i in 1:nPer){
+  experiment <- sample(jiang$r, size=37, replace=F)
+
+  # The mean
+  random_means[i] <- mean(experiment)
+}
+
+# The p-value
+sum(random_means >= fish_mean)/nPer
+```
+
+**Conclusion:**
+
+The mean r for Fish was 0.3972, with a randomization p-value of 0.0033. Since the p-value is less than 0.05, we reject H0. There is statistically significant evidence that Fish have an unusually high mean assortative mating correlation compared to random samples from the entire dataset.
+
+
+## Question 3: Repeat the randomization test for all taxa
+
+**H0:** The mean r for each taxon is not unusually high compared to random samples from the entire dataset.
+
+**Ha:** The mean r for each taxon is unusually high compared to random samples from the entire dataset.
+
+```{r}
+unique(jiang$Taxon)
+
+taxa <- unique(jiang$Taxon)
+
+# Define vectors to save results
+mean_values <- c()
+p_values <- c()
+
+# Number of randomizations
+nPer <- 50000
+
+# Repeat for each taxon
+for(j in 1:length(taxa)){
+
+  # r values for this taxon
+  values <- jiang$r[jiang$Taxon == taxa[j]]
+
+  # Mean and sample size
+  mean_values[j] <- mean_r(taxa[j])
+  n <- length(values)
+
+  # Randomization results
+  random_means <- c()
+
+  for(i in 1:nPer){
+    experiment <- sample(jiang$r, size=n, replace=F)
+    random_means[i] <- mean(experiment)
+  }
+
+  # P-value
+  p_values[j] <- sum(random_means >= mean_values[j])/nPer
+}
+
+# Results
+data.frame(Taxon=taxa, Mean_r=mean_values, p_value=p_values)
+```
+
+**Conclusion:**
+
+At a significance level of 0.05, Fish, Chelicerate, Crustacean, and Protist had significantly higher mean compared to random samples from the entire dataset. The remaining seven taxon did not show statistically significant evidence of high mean correlations.
