@@ -1,0 +1,84 @@
+---
+title: "W11"
+author: "Pranav Praveen Kumar"
+date: "2026-11-11"
+output: github_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Question 1: pch Symbols
+
+The purpose of this question is to recreate the pch symbols figure from the r-charts website without using the `expand.grid()` function.
+
+```{r}
+# Creating the positions for the symbols
+x <- rep(1:5, 6)
+y <- rep(6:1, each=5)
+
+# Plotting the symbols 0 --> 25
+plot(x[1:26], y[1:26], pch=0:25, cex=2.5,
+     yaxt="n", xaxt="n", ann=FALSE,
+     xlim=c(0.5, 5.25), ylim=c(0.5, 6.5))
+
+# Adding labels
+text(x[1:26]-0.4, y[1:26], 0:25)
+```
+
+### Explanation
+
+I used `rep()`instead of using `expand.grid()` to create the x and y positions for the symbols. The `plot()` function displays the 26 symbols using `pch=0:25`, and `text()` adds the respective number near each of the symbols.
+
+
+## Question 2
+
+The goal of this part of the assignment was to create a figure that was shown in a research article. 
+### Original Figure
+Source: Horst, A. M., Hill, A. P., and Gorman, K. B. (2022). *Palmer Archipelago Penguins Data in the palmerpenguins R Package.*
+
+Paper: https://journal.r-project.org/articles/RJ-2022-020/
+
+The original figure from the paper is included below.
+
+![Original Figure](original_figure.png)
+
+### Recreated graph
+
+```{r}
+# Access the penguin data
+penguins <- read.csv("penguins.csv")
+
+# Data
+head(penguins)
+
+# Colors and symbols for each species
+colors <- rep(NA, nrow(penguins))
+symbols <- rep(NA, nrow(penguins))
+
+colors[penguins$species == "Adelie"] <- "orange"
+colors[penguins$species == "Chinstrap"] <- "blue"
+colors[penguins$species == "Gentoo"] <- "darkgreen"
+
+symbols[penguins$species == "Adelie"] <- 16
+symbols[penguins$species == "Chinstrap"] <- 17
+symbols[penguins$species == "Gentoo"] <- 15
+
+# Plotting flipper length vs. body mass
+plot(penguins$flipper_length_mm, penguins$body_mass_g,
+     xlab="Flipper Length (mm)", ylab="Body Mass (g)",
+     pch=symbols, col=colors,
+     main="Penguin Flipper Length vs Body Mass")
+
+# Legend
+legend("topleft",
+       c("Adelie", "Chinstrap", "Gentoo"),
+       pch=c(16,17,15),
+       col=c("orange","blue","darkgreen"))
+```
+
+
+### Explanation
+
+I chose this figure because it clearly shows the relationship between flipper length and body mass between three penguin species. I recreated it using plot() and the colors I used are slightly different from the original image and shows better contrast between species. The original image was still a good figure as they used different symbols and colors, but I improved the colors for better contrast and the shapes stayed the same. The graph shows that penguins with longer flippers generally have greater body mass.
